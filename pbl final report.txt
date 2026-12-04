@@ -1,0 +1,67 @@
+cpp
+// Automated Robotic Arm Controller
+// MOSFET H-bridge motor driver + IR position feedback
+
+const int IN1 = 5;
+const int IN2 = 6;
+const int EN  = 9;      // PWM pin
+const int IR  = A0;     // IR sensor input
+const int NTC = A1;     // optional temperature sensor
+
+const int TARGET   = 500;   // target position (ADC value)
+const int TOLERANCE = 15;   // dead-band to avoid jitter
+const int SPEED    = 180;   // PWM duty (0-255)
+const int TEMP_LIMIT = 700; // ADC value for overheating cutoff
+
+void setup() {
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
+  pinMode(EN, OUTPUT);
+  Serial.begin(9600);
+  stopMotor();
+}
+
+void loop() {
+  int pos  = analogRead(IR);
+  int temp = analogRead(NTC);
+
+  // Safety: stop if driver is too hot
+  if (temp > TEMP_LIMIT) {
+    stopMotor();
+    Serial.println("Overheat: motor stopped");
+    delay(500);
+    return;
+  }
+
+  if (pos < TARGET - TOLERANCE) {
+    forward();
+  } else if (pos > TARGET + TOLERANCE) {
+    reverse();
+  } else {
+    stopMotor();
+  }
+
+  Serial.print("Position: ");
+  Serial.print(pos);
+  Serial.print("  Temp: ");
+  Serial.println(temp);
+  delay(50);
+}
+
+void forward() {
+  digitalWrite(IN1, HIGH);
+  digitalWrite(IN2, LOW);
+  analogWrite(EN, SPEED);
+}
+
+void reverse() {
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, HIGH);
+  analogWrite(EN, SPEED);
+}
+
+void stopMotor() {
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, LOW);
+  analogWrite(EN, 0);
+}
